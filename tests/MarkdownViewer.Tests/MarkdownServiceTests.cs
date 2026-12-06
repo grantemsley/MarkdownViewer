@@ -119,15 +119,33 @@ public class MarkdownServiceTests
     }
 
     [Fact]
-    public void Render_FencedMermaid_BecomesDivMermaid()
+    public void Render_FencedMermaid_BecomesMermaidBlock()
     {
-        // bridge.js queries `.mermaid` to find diagrams; the actual element
-        // must be a <div> (Markdig's UseDiagrams emits a div, not a pre).
+        // bridge.js queries `.mermaid` to find diagrams and mermaid.run()
+        // renders any element with that class. Markdig 1.x's UseDiagrams emits
+        // <pre class="mermaid"> (0.x emitted a div), with the source written
+        // raw and not wrapped in <code>, which is what mermaid reads.
         var src = "```mermaid\ngraph TD; A-->B;\n```";
         var result = MarkdownService.Render(src, showLineNumbers: false);
 
-        Assert.Contains("<div class=\"mermaid\">", result.Html);
-        Assert.DoesNotContain("<pre class=\"mermaid\">", result.Html);
+        Assert.Contains("<pre class=\"mermaid\">graph TD; A-->B;", result.Html);
+        Assert.DoesNotContain("<code", result.Html);
+    }
+
+    [Fact]
+    public void Render_ManyHeaderlessPipeRows_DoesNotThrow()
+    {
+        // Markdig 0.37 threw "too deeply nested" on ~27 pipe rows with no
+        // header row (seen in a real note), so the app showed "Render error"
+        // instead of the document. Fixed upstream by Markdig 1.x.
+        var sb = new System.Text.StringBuilder();
+        for (var i = 0; i < 40; i++)
+            sb.Append("| `aa_bb` / `cc_dd` | 99 / 9 | 9.9 / 9.9 | 9ab9 / 9a9a |\n");
+        sb.Append("Trailing text: `aa_bb`.\n");
+
+        var result = MarkdownService.Render(sb.ToString(), showLineNumbers: false);
+
+        Assert.Contains("Trailing text", result.Html);
     }
 
     [Fact]
