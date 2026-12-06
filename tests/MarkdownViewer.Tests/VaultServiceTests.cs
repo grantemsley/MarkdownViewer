@@ -371,4 +371,108 @@ public class VaultServiceTests : IDisposable
         // No such drive: fall back to local so the watcher still runs.
         Assert.False(VaultService.IsNetworkPath(@"Q:\nope\nothing"));
     }
+
+    [Theory]
+    [InlineData(@"\\?\UNC\server\share\notes")]
+    [InlineData(@"\\.\UNC\server\share\notes")]
+    public void IsNetworkPath_ExtendedLengthUnc_True(string path)
+    {
+        Assert.True(VaultService.IsNetworkPath(path));
+    }
+
+    // ── sorting ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void ResortAll_ReordersLoadedFolders_KeepingFoldersAboveFiles()
+    {
+        foreach (var n in new[] { "a.md", "b.md", "c.md" })
+            File.WriteAllText(Path.Combine(_dir, n), "");
+        Directory.CreateDirectory(Path.Combine(_dir, "x"));
+        Directory.CreateDirectory(Path.Combine(_dir, "y"));
+
+        using var vault = new VaultService();
+        vault.Open(_dir);
+        var before = vault.RootNode!.Children.ToList();
+        Assert.Equal(new[] { "x", "y", "a.md", "b.md", "c.md" }, before.Select(c => c.Name));
+
+        vault.SetSort(new SortPrefs { FileDir = "desc", FolderDir = "desc" });
+        vault.ResortAll();
+
+        var after = vault.RootNode.Children.ToList();
+        Assert.Equal(new[] { "y", "x", "c.md", "b.md", "a.md" }, after.Select(c => c.Name));
+        // Nodes are moved, not rebuilt, so expansion and loaded subtrees survive.
+        Assert.Same(before.Single(c => c.Name == "b.md"), after.Single(c => c.Name == "b.md"));
+    }
+
+    [Fact]
+    public void SetSort_IsACopy_NotAliasedToTheCallersPrefs()
+    {
+        foreach (var n in new[] { "a.md", "b.md" })
+            File.WriteAllText(Path.Combine(_dir, n), "");
+        var prefs = new SortPrefs();
+        using var vault = new VaultService();
+        vault.SetSort(prefs);
+        vault.Open(_dir);
+
+        prefs.FileDir = "desc"; // a prefs-dialog edit not yet applied
+        vault.ResortAll();
+
+        Assert.Equal(new[] { "a.md", "b.md" }, vault.RootNode!.Children.Select(c => c.Name));
+    }
+
+    // ── OpenAsync ────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task OpenAsync_ScansRootAndRaisesTreeChanged()
+    {
+        File.WriteAllText(Path.Combine(_dir, "a.md"), "");
+        using var vault = new VaultService();
+        var raised = 0;
+        vault.TreeChanged += () => raised++;
+
+        await vault.OpenAsync(_dir);
+
+        Assert.True(vault.IsOpen);
+        Assert.Contains(vault.RootNode!.Children, c => c.Name == "a.md");
+        Assert.True(vault.RootNode.IsExpanded);
+        Assert.Equal(1, raised);
+    }
+
+    [Fact]
+    public async Task OpenAsync_NonexistentFolder_ClearsTheVault()
+    {
+        using var vault = new VaultService();
+        vault.Open(_dir);
+        await vault.OpenAsync(Path.Combine(_dir, "missing"));
+        Assert.False(vault.IsOpen);
+        Assert.Equal("", vault.Root);
+    }
+
+    [Fact]
+    public async Task OpenAsync_OvertakenByOpen_LeavesTheNewerFolder()
+    {
+        var older = NewOutsideDir();
+        File.WriteAllText(Path.Combine(older, "old.md"), "");
+        File.WriteAllText(Path.Combine(_dir, "new.md"), "");
+        using var vault = new VaultService();
+
+        var pending = vault.OpenAsync(older); // scan runs on the thread pool
+        vault.Open(_dir);                     // a newer open lands first
+        await pending;
+
+        Assert.Equal(_dir.TrimEnd(Path.DirectorySeparatorChar), vault.Root);
+        Assert.Contains(vault.RootNode!.Children, c => c.Name == "new.md");
+        Assert.DoesNotContain(vault.RootNode.Children, c => c.Name == "old.md");
+    }
+
+    [Fact]
+    public void Generation_TracksEachOpen()
+    {
+        using var vault = new VaultService();
+        var gen = vault.CaptureGeneration();
+        Assert.True(vault.IsCurrentGeneration(gen));
+        vault.Open(_dir);
+        Assert.False(vault.IsCurrentGeneration(gen));
+        Assert.True(vault.IsCurrentGeneration(vault.CaptureGeneration()));
+    }
 }
