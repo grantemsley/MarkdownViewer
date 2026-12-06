@@ -19,9 +19,9 @@ I think of it the way I think of a compiler: I write the high-level intent, a ma
 So:
 
 - 🧠 **Architecture decisions?** Claude's.
-- 🧪 **The 474 passing unit tests?** Claude wrote them. I have not read those either. They're green, which I choose to find reassuring.
+- 🧪 **The 700-odd passing tests** (654 .NET + 60 JavaScript, as of v1.7.0)? Claude wrote them. I have not read those either. They're green, which I choose to find reassuring.
 - 🐛 **Bugs?** Statistically certain. Found by using it, not by auditing it.
-- 📚 **The very detailed design docs in this repo** (`markdownviewer.md`, `theming.md`, `transcripts.md`)? Also Claude's. They're more thorough than docs I'd write for code I *had* read.
+- 📚 **The very detailed design docs in this repo** (`plans/finished/markdownviewer.md`, `theming.md`, `transcripts.md`, and the `decisions/` folder)? Also Claude's. They're more thorough than docs I'd write for code I *had* read.
 
 If that makes you twitch, this is your exit. No hard feelings.
 
@@ -74,10 +74,10 @@ It's a Markdown viewer that doesn't sulk when you click a non-Markdown file. A c
 
 | You click… | You get… |
 |---|---|
-| `.md` `.markdown` | The Markdown renderer above |
+| `.md` `.markdown` `.mdown` `.mkd` | The Markdown renderer above |
 | `.jsonl` | The transcript chat view above |
 | `.pdf` | WebView2's native PDF viewer (shown here); the last two stay loaded, so switching back is instant |
-| `.html` `.htm` | Rendered in the embedded browser |
+| `.html` `.htm` `.xhtml` | Rendered in the embedded browser (sandboxed: scripts don't run) |
 | images | Inline, on a checkerboard background |
 | `.ps1` `.py` `.cs` `.json` … | Plain-text viewer with syntax highlighting |
 | anything binary | A polite placeholder instead of a screenful of `�` |
@@ -86,6 +86,7 @@ It's a Markdown viewer that doesn't sulk when you click a non-Markdown file. A c
 
 - 🔁 **Live reload.** Edit a note in another app and the view updates — even when MarkdownViewer isn't focused. Backed by a `FileSystemWatcher`; your scroll position is preserved. Folders on a network share are polled as well, since SMB change notifications go missing between machines — expect a few seconds' lag there rather than the instant local update. Folders reached through a junction or symlink update live too.
 - 🖨️ **Print** (`Ctrl+P` or right-click) the whole document, not just the visible part; a dark view prints in light.
+- 🌐 **Export rendered HTML** (right-click) saves the rendered page as a standalone `.html` file, or **opens it in your default browser**. Transcripts keep their filter chips and JSON expanders. The exported file loads highlight.js and Mermaid from a CDN, so code colours and diagrams need a network connection there.
 - 🔍 **Find in page** (`Ctrl+F`), floating over the content, powered by WebView2's native find.
 - 🔎 **Search the whole folder tree** (`Ctrl+Shift+F`) — not just the open file. Matches file **names and contents**, streams hits into the sidebar as it walks, and doesn't choke on a big tree over an SMB share (it reads only text files under a size cap; the extensions, size limit, and skipped folders are all tunable in Preferences). Click a hit to open the file and land on the match.
 - 📑 **Tabs, if you want them** — each keeps its own folder, open file, and outline; middle-click a file or folder in the sidebar, or a folder in the Open menu (or `Ctrl+T`), to open one, `Ctrl+Tab` to cycle, drag a tab to reorder. The `+` sits right after the last tab; when they overflow the strip, scroll it with the arrows at the right or the mouse wheel. On by default; switch them off in Preferences for the old single-pane feel.
@@ -179,7 +180,7 @@ Both are per-user (no admin) and reversible from the same toggles. To make it th
 
 ## The stack (that I did not write)
 
-C# on .NET 10, a WPF shell with [WPF-UI](https://github.com/lepoco/wpfui) for the Fluent/Mica look, and a single Microsoft Edge **WebView2** filling the content pane. Markdown is [Markdig](https://github.com/xoofx/markdig); diagrams are [Mermaid](https://mermaid.js.org/); code highlighting is [highlight.js](https://highlightjs.org/). Mermaid and highlight.js are bundled locally — no CDN calls. Settings live in `%APPDATA%\MarkdownViewer\settings.json`.
+C# on .NET 10, a WPF shell with [WPF-UI](https://github.com/lepoco/wpfui) for the Fluent/Mica look, and a single Microsoft Edge **WebView2** filling the content pane. Markdown is [Markdig](https://github.com/xoofx/markdig); diagrams are [Mermaid](https://mermaid.js.org/); code highlighting is [highlight.js](https://highlightjs.org/). Mermaid and highlight.js are bundled locally, so the app makes no CDN calls (only an exported HTML file fetches them from a CDN). Settings live in `%APPDATA%\MarkdownViewer\settings.json`.
 
 Windows 11 only. No Mac, no Linux, no plans for either.
 
