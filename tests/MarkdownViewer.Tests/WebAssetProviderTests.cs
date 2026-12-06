@@ -16,6 +16,19 @@ public class WebAssetProviderTests
     [InlineData("pic.PNG", "image/png")]          // case-insensitive
     [InlineData("noext", "application/octet-stream")]
     [InlineData("archive.zip", "application/octet-stream")]
+    [InlineData("page.htm", "text/html; charset=utf-8")]
+    [InlineData("mod.mjs", "text/javascript; charset=utf-8")]
+    [InlineData("bridge.js.map", "application/json; charset=utf-8")]
+    [InlineData("doc.pdf", "application/pdf")]
+    [InlineData("a.jpg", "image/jpeg")]
+    [InlineData("a.jpeg", "image/jpeg")]
+    [InlineData("a.gif", "image/gif")]
+    [InlineData("a.webp", "image/webp")]
+    [InlineData("a.bmp", "image/bmp")]
+    [InlineData("favicon.ico", "image/x-icon")]
+    [InlineData("f.woff", "font/woff")]
+    [InlineData("f.woff2", "font/woff2")]
+    [InlineData("f.ttf", "font/ttf")]
     public void ContentType_MapsByExtension(string path, string expected)
     {
         Assert.Equal(expected, WebAssetProvider.ContentType(path));

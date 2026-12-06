@@ -249,4 +249,22 @@ public class SettingsServiceTests : IDisposable
         Assert.Equal("extension", copy.FileKey);
         Assert.Equal("desc", copy.FileDir);
     }
+
+    [Fact]
+    public void SaveTo_UnwritablePath_DoesNotThrow()
+    {
+        // A file where the settings folder should be: CreateDirectory fails.
+        var blocker = Path.Combine(_dir, "blocker");
+        File.WriteAllText(blocker, "");
+        SettingsService.SaveTo(Path.Combine(blocker, "settings.json"), new AppSettings());
+        Assert.False(File.Exists(Path.Combine(blocker, "settings.json")));
+    }
+
+    [Fact]
+    public void SaveTo_LeavesNoTempFileBehind()
+    {
+        SettingsService.SaveTo(_path, new AppSettings());
+        Assert.True(File.Exists(_path));
+        Assert.False(File.Exists(_path + ".tmp"));
+    }
 }

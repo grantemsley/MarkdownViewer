@@ -70,6 +70,31 @@ public class VaultPathsTests
         Assert.Null(VaultPaths.ResolveWithinRoot(root, rel));
     }
 
+    [Theory]
+    [InlineData(".")]
+    [InlineData("sub/..")]
+    public void A_path_naming_the_root_itself_resolves_to_the_root(string rel)
+    {
+        Assert.Equal(@"C:\vault", VaultPaths.ResolveWithinRoot(Root, rel));
+    }
+
+    [Theory]
+    [InlineData("a\0b.md")]
+    [InlineData("bad|name.md")]
+    public void Invalid_path_characters_never_resolve_outside(string rel)
+    {
+        // GetFullPath may throw on these; the guard turns that into null, and
+        // whatever does resolve must still be inside the root.
+        var resolved = VaultPaths.ResolveWithinRoot(Root, rel);
+        Assert.True(resolved is null || resolved.StartsWith(@"C:\vault\"));
+    }
+
+    [Fact]
+    public void Absolute_path_with_a_nul_is_refused()
+    {
+        Assert.Null(VaultPaths.AbsoluteWithinRoot(Root, "C:\\vault\\a\0.md"));
+    }
+
     [Fact]
     public void Trailing_separator_on_root_is_handled()
     {
