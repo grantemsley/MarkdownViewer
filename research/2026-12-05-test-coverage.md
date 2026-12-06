@@ -1,6 +1,6 @@
 # Test coverage, measured
 
-**Date:** 2026-12-05 · **Task:** [MV-43](https://tasks.emsley.ca/tasks/2084)
+**Date:** 2026-12-05 | **Task:** [MV-43](https://tasks.emsley.ca/tasks/2084)
 
 ## How to measure
 
