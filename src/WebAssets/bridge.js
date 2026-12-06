@@ -185,7 +185,7 @@
 
   const MERMAID_BUNDLED = "lib/mermaid/mermaid.min.js";
   const MERMAID_CDN =
-    "https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js";
+    "https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.8/mermaid.min.js";
 
   // mermaid 10.x calls structuredClone, which is absent on older WebView2
   // runtimes. Provide a minimal polyfill so diagrams render even when the

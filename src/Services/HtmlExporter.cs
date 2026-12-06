@@ -75,7 +75,7 @@ body {{ margin: 0; background: var(--bg); color: var(--fg); font-family: var(--f
 .page {{ max-width: 880px; margin: 0 auto; padding: 28px 24px 80px; }}
 </style>
 <script src=""https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js""></script>
-<script src=""https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js""></script>
+<script src=""https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.8/mermaid.min.js""></script>
 </head>
 <body class=""theme-light kind-markdown"">
 <div class=""page"" id=""page"">
